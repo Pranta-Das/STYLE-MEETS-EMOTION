@@ -254,6 +254,13 @@ def parse_configs():
     # Projected gradient: constrain the test-time optimiser DURING the search
     # rather than clipping its answer afterwards. See optimize_emotion_expr.
     cfg.setdefault('emotion_optimize_project', True)
+    # Sequential-composition baseline (rebuttal). When true, the emotion
+    # refinement runs against the UNSTYLIZED avatar and the style is applied
+    # only afterwards, i.e. stylization and emotion editing are performed in
+    # sequence rather than composed over the partitioned representation.
+    # This is the ablation that isolates representation partitioning; the
+    # default (false) keeps refinement on the stylized avatar.
+    cfg.setdefault('emotion_refine_unstyled', False)
     cfg.setdefault('emotion_optimize_lr', 0.05)
     # No single value works for every class -- see PER_CLASS_OPTIMIZE_REG in
     # emotion_adapter.py for the measured evidence (a real user-caught
@@ -1005,6 +1012,10 @@ class LAMInferrer(Inferrer):
                 # parse_configs always sets these (the reg one via
                 # default_emotion_optimize_reg()) before this runs -- kept
                 # only so these lines don't lie if that ever changes.
+                _refine_unstyled = bool(self.cfg.get("emotion_refine_unstyled", False))
+                if _refine_unstyled:
+                    print("  [sequential baseline] refining emotion on the UNSTYLIZED avatar; "
+                          "style is applied afterwards")
                 opt_steps = int(self.cfg.get("emotion_optimize_steps", 100))
                 opt_lr = float(self.cfg.get("emotion_optimize_lr", 0.05))
                 opt_reg = float(self.cfg.get("emotion_optimize_reg", default_emotion_optimize_reg(emotion_class)))
@@ -1052,13 +1063,16 @@ class LAMInferrer(Inferrer):
                     # the shape fix, reported 98.1% in-loop but scored 0.3%
                     # on the real color-styled render) -- see
                     # STYLE_GEOMETRY_PIPELINE.md.
-                    style_image=(style_image.to(self.device) if style_image is not None else None),
-                    style_shape_params=(
+                    # emotion_refine_unstyled=True hides all of this from the
+                    # refinement, making it a sequential pipeline (see cfg).
+                    style_image=(None if _refine_unstyled else
+                                 (style_image.to(self.device) if style_image is not None else None)),
+                    style_shape_params=(None if _refine_unstyled else (
                         style_shape_param.unsqueeze(0).to(self.device) if style_shape_param is not None else None
-                    ),
-                    style_geometry_strength=style_geometry_strength,
-                    style_opacity_strength=style_opacity_strength,
-                    color_style_override=color_style_override,
+                    )),
+                    style_geometry_strength=(0.0 if _refine_unstyled else style_geometry_strength),
+                    style_opacity_strength=(0.0 if _refine_unstyled else style_opacity_strength),
+                    color_style_override=(None if _refine_unstyled else color_style_override),
                     num_steps=opt_steps,
                     lr=opt_lr,
                     lambda_reg=opt_reg,

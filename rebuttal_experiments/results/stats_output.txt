@@ -1,0 +1,49 @@
+========================================================================
+COLOUR ADOPTION DECOMPOSITION  (Table-2 protocol, neutral, n=126)
+========================================================================
+arm                             adoption            95% CI   LPIPS    SSIM  FaceNet-id
+--------------------------------------------------------------------------------------
+Ours, full (paper Table 2)         50.1%  [ 45.6,  54.6]   0.282   0.585       0.416
+Ours, 3D only (LAB off)            40.0%  [ 35.4,  44.5]   0.281   0.594       0.418
+LAB filter alone (no 3D)           48.1%  [ 43.3,  53.0]   0.137   0.913          --
+Appearance only (lambda_g=0)       48.0%  [ 43.1,  52.7]   0.262   0.610       0.438
+
+StyTR-2 (2D baseline)              33.0%  [ 23.6,  41.3]   0.372   0.427          --
+AdaAttN (2D baseline)              32.1%  [ 26.6,  37.0]   0.312   0.583          --
+JoJoGAN (2D baseline)              13.6%  [  6.4,  20.0]   0.363   0.504          --
+
+paired differences (bootstrap, n=126)
+  full - noLAB (filter contributes)       +10.10 pp  [+6.42, +13.90]  t=+5.29  significant
+  full - LAB-only (3D contributes)         +2.04 pp  [-0.44, +4.71]  t=+1.54  n.s.
+  noLAB - StyTR-2                          +7.00 pp  [-2.30, +17.25]  t=+1.39  n.s.
+  noLAB - AdaAttN                          +7.97 pp  [+1.76, +14.33]  t=+2.50  significant
+  noLAB - JoJoGAN                         +26.44 pp  [+19.63, +33.78]  t=+7.29  significant
+
+lambda_g ablation (reviewer 0708)
+  adoption, lambda_g=1 minus 0             +2.13 pp  [+0.39, +3.91]  t=+2.34  significant
+  FaceNet identity, lambda_g=1 minus 0     -0.02     [-0.04, -0.01]  t=-3.28  significant
+
+========================================================================
+SEQUENTIAL vs COMPOSED EMOTION CONTROL  (n=98 paired)
+========================================================================
+
+py-feat (INDEPENDENT -- reportable)
+  unstyled      54.1%   95% CI [44.2, 63.6]
+  composed      45.9%   95% CI [36.4, 55.8]
+  sequential    42.9%   95% CI [33.5, 52.7]
+  composed vs sequential: +3.1 pp, discordant 10/7, exact McNemar p=0.6291
+
+ViT (the refinement's own objective -- circular)
+  unstyled      67.3%   95% CI [57.6, 75.8]
+  composed      66.3%   95% CI [56.5, 74.9]
+  sequential    35.7%   95% CI [26.9, 45.6]
+  composed vs sequential: +30.6 pp, discordant 30/0, exact McNemar p=0.0000
+
+per-class, py-feat, composed vs sequential (14 identities per class)
+  anger     composed  1/14   sequential  4/14     -21 pp
+  disgust   composed  4/14   sequential  2/14     +14 pp
+  fear      composed  5/14   sequential  5/14      +0 pp
+  happy     composed 10/14   sequential  9/14      +7 pp
+  neutral   composed 12/14   sequential  9/14     +21 pp
+  sad       composed  1/14   sequential  3/14     -14 pp
+  surprise  composed 12/14   sequential 10/14     +14 pp
